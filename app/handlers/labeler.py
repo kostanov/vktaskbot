@@ -9,6 +9,7 @@ from vkbottle.tools import DocMessagesUploader
 
 from app.db.tasks import add_task_async, fetch_all_tasks_async, tasks_to_csv_bytes
 from app.time_format import format_created_at_msk
+from app.vk_display_names import fetch_vk_user_names
 from config import DB_PATH
 
 # Отдельный labeler — его загрузим в main.py в основной Bot
@@ -66,10 +67,12 @@ async def cmd_list(message):
         await message.answer("Пока нет ни одной задачи. Добавьте через /add.")
         return
 
+    names = await fetch_vk_user_names(message.ctx_api, [r[2] for r in rows])
     lines = []
     for task_id, text, user, created_at in rows:
         when = format_created_at_msk(created_at)
-        lines.append(f"{task_id}. [{user}] {text}\n   (создано: {when} МСК)")
+        who = names.get(user, user)
+        lines.append(f"{task_id}. [{who}] {text}\n   (создано: {when} МСК)")
 
     text_out = "\n\n".join(lines)
     # Лимит сообщения VK — 4096 символов; при переполнении обрезаем
@@ -82,7 +85,8 @@ async def cmd_list(message):
 async def cmd_list_csv(message):
     """Отправляет CSV-файл с колонками id, text, user, created_at."""
     rows = await fetch_all_tasks_async(DB_PATH)
-    data = tasks_to_csv_bytes(rows)
+    names = await fetch_vk_user_names(message.ctx_api, [r[2] for r in rows])
+    data = tasks_to_csv_bytes(rows, user_display=names)
 
     # Загрузка документа в сообщения и отправка как вложение
     uploader = DocMessagesUploader(message.ctx_api)

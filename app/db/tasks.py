@@ -10,7 +10,7 @@ import csv
 import io
 import sqlite3
 from datetime import datetime, timezone
-from typing import List, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from app.time_format import format_created_at_msk
 
@@ -45,18 +45,24 @@ def fetch_all_tasks(db_path: str) -> List[Row]:
         conn.close()
 
 
-def tasks_to_csv_bytes(rows: Sequence[Row]) -> bytes:
+def tasks_to_csv_bytes(
+    rows: Sequence[Row],
+    user_display: Optional[Dict[str, str]] = None,
+) -> bytes:
     """
     Формирует CSV в памяти (UTF-8 с BOM — удобно открывать в Excel).
 
-    Колонки: id, text, user, created_at
+    Колонки: id, text, user (имя), created_at (МСК).
+    user_display: id из БД → имя; без ключа подставляется сам id.
     """
+    labels = user_display or {}
     buffer = io.StringIO()
     writer = csv.writer(buffer)
     writer.writerow(["id", "text", "user", "created_at (МСК)"])
     for task_id, text, user, created_at in rows:
+        who = labels.get(user, user)
         writer.writerow(
-            [task_id, text, user, format_created_at_msk(created_at)]
+            [task_id, text, who, format_created_at_msk(created_at)]
         )
     # \ufeff — метка порядка байтов UTF-8 для Excel на Windows
     return ("\ufeff" + buffer.getvalue()).encode("utf-8")
