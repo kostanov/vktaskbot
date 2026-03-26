@@ -8,6 +8,7 @@ from vkbottle.framework.labeler import BotLabeler
 from vkbottle.tools import DocMessagesUploader
 
 from app.db.tasks import add_task_async, fetch_all_tasks_async, tasks_to_csv_bytes
+from app.time_format import format_created_at_msk
 from config import DB_PATH
 
 # Отдельный labeler — его загрузим в main.py в основной Bot
@@ -67,7 +68,8 @@ async def cmd_list(message):
 
     lines = []
     for task_id, text, user, created_at in rows:
-        lines.append(f"{task_id}. [{user}] {text}\n   (создано: {created_at})")
+        when = format_created_at_msk(created_at)
+        lines.append(f"{task_id}. [{user}] {text}\n   (создано: {when} МСК)")
 
     text_out = "\n\n".join(lines)
     # Лимит сообщения VK — 4096 символов; при переполнении обрезаем

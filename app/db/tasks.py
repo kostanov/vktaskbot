@@ -12,6 +12,8 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import List, Sequence, Tuple
 
+from app.time_format import format_created_at_msk
+
 # Одна строка из таблицы: id, text, user, created_at
 Row = Tuple[int, str, str, str]
 
@@ -51,9 +53,11 @@ def tasks_to_csv_bytes(rows: Sequence[Row]) -> bytes:
     """
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["id", "text", "user", "created_at"])
-    for row in rows:
-        writer.writerow(row)
+    writer.writerow(["id", "text", "user", "created_at (МСК)"])
+    for task_id, text, user, created_at in rows:
+        writer.writerow(
+            [task_id, text, user, format_created_at_msk(created_at)]
+        )
     # \ufeff — метка порядка байтов UTF-8 для Excel на Windows
     return ("\ufeff" + buffer.getvalue()).encode("utf-8")
 
