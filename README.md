@@ -13,8 +13,20 @@
 
 ## Требования
 
-- Python 3.10+
+- Python 3.10+ (рекомендуется 3.10–3.13; см. ниже про 3.14)
 - Зависимости из `requirements.txt` (в т.ч. vkbottle, python-dotenv)
+
+### Python 3.14 и ошибка `AttributeError: module 'ast' has no attribute 'Num'`
+
+В CPython 3.14 из модуля `ast` убраны устаревшие классы `Num`, `Str`, `NameConstant`. Старые версии **vkbottle** (например 4.3.x) при импорте всё ещё ссылаются на них в `vkscript_converter` и падают.
+
+После `pip install -r requirements.txt` выполните из корня проекта:
+
+```bash
+python scripts/patch_vkbottle_py314.py
+```
+
+Скрипт правит установленный пакет в `.venv` (после `pip install --force-reinstall vkbottle` его нужно запустить снова). Альтернатива — использовать интерпретатор **Python 3.12 или 3.13** для виртуального окружения.
 
 ## Настройка
 

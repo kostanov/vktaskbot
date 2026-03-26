@@ -3,8 +3,13 @@
 
 Перед запуском нужен файл .env с VK_GROUP_TOKEN — токен сообщества с правами
 на сообщения (см. README).
+
+Запуск через asyncio.run(await run_polling), а не bot.run_forever(): в сочетании
+с Python 3.14 LoopWrapper может не поставить корутину в цикл (RuntimeWarning:
+coroutine was never awaited).
 """
 
+import asyncio
 import os
 import sys
 
@@ -15,22 +20,26 @@ from app.db import init_db
 from app.handlers import labeler
 
 
-def main() -> None:
+async def async_main() -> None:
     # VK_GROUP_TOKEN задаётся в .env (загружается в config при импорте)
     token = os.getenv("VK_GROUP_TOKEN")
     if not token:
         print("Ошибка: задайте VK_GROUP_TOKEN в файле .env", file=sys.stderr)
         sys.exit(1)
 
-    # Создаём таблицу tasks, если базы ещё нет
     init_db(DB_PATH)
 
-    # Бот на Long Poll API (run_polling → BotPolling.listen)
     bot = Bot(token=token)
     bot.labeler.load(labeler)
+    # Один цикл с asyncio.run: router.create_task использует тот же loop
+    bot.loop = asyncio.get_running_loop()
 
     print("Бот запущен (Long Poll). Остановка: Ctrl+C")
-    bot.run_forever()
+    await bot.run_polling()
+
+
+def main() -> None:
+    asyncio.run(async_main())
 
 
 if __name__ == "__main__":
